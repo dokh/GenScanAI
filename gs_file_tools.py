@@ -99,6 +99,7 @@ def create_base_folders(working_folder_path):
         "uploads_folder",
     ]
 
+    # Replace with alternative folder name fetched from config if provided
     for folder in folders:
         if create_base_folder(gs_config.APP_CONFIG[folder]):
             logger.debug("Folder available: %s", gs_config.APP_CONFIG[folder])
