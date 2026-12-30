@@ -429,9 +429,10 @@ def analyseer_document(pdf_pad):
     """
     with pymupdf.open(pdf_pad) as document:
         logger.info(
-            "Document-analyse gestart (model: %s, %s pagina('s)).",
+            "Document-analyse gestart (model: %s, %s pagina('s), %s).",
             MODEL,
             len(document),
+            pdf_pad,
         )
 
         alle_regels = []

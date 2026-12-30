@@ -608,18 +608,6 @@ def process_uploads(web_session, db_session):
 
         return
 
-    # # Using API, get count of documents per division already posted on website
-    # divisions_document_count = get_custom_api_values(
-    #     web_session,
-    #     site_url,
-    #     endpoint="counts-by-division",
-    # )
-    # if len(divisions_document_count) == 0:
-    #     print("No data returned from website")
-    #     logger.debug("No data returned from website")
-    #
-    #     return
-
     # Add timer
     t_upload = Timer(name="ProcessingUploadTime")
 
@@ -628,7 +616,6 @@ def process_uploads(web_session, db_session):
         # Initial values
         readable_division = string.capwords(division[1:], sep="-")
         division_local_count = local_document_count.get(division, 0)
-        # division_web_count = divisions_document_count.get(division, 0)
         division_max_count = gs_config.APP_CONFIG["wp_max_uploads"]
         session_count = 0
         max_per_cycle = gs_config.APP_CONFIG["max_per_cycle"]
@@ -797,11 +784,8 @@ def process_uploads(web_session, db_session):
 
             t_upload.start()
 
-            # logger.info("%s", separator_msg("Process Document", "~"))
-
             # Create obituary dataset for the file to keep track of information
             obituary = Obituary(file_path=file_to_process)
-            # logger.debug("Processing %s", obituary.file_path)
 
             # Create temporary file name
             # obituary.obituary_id = f"{obituary.file_base_name}_{obituary.obituary_id}"
@@ -816,11 +800,6 @@ def process_uploads(web_session, db_session):
             match file_extension:
                 case "pdf":
                     # Extract images from the pdf
-                    # 2026-01-18 KDO: useless routine, does not seem to get any
-                    # pil_images = extract_images_with_pypdf2(obituary.file_path)
-
-                    # Try again if no images found
-                    # if len(pil_images) == 0:
                     pil_images = create_images_with_pdf2im(obituary.file_path)
 
                     # If still no images found then document can't be properly processed
@@ -874,6 +853,7 @@ def process_uploads(web_session, db_session):
             # Update Obituary object with information that could be embedded in the filename
             find_info_in_filepath(obituary, db_session)
 
+            #---- KDO 2026-12-26 start AI mod ----
             # Extract names, dates and places with the local AI extractor.
             # The extractor reads ALL pages of the document and returns one
             # entry per deceased person; each person becomes its own post.
@@ -888,6 +868,7 @@ def process_uploads(web_session, db_session):
                 delete_file(obituary.wp_web_image_path)
                 obituary.processing_time = t_upload.stop()
                 continue
+            #---- KDO 2026-12-26 end AI mod ----
 
             # Continue using embedded text if it is available
             if embedded_text:
@@ -895,16 +876,20 @@ def process_uploads(web_session, db_session):
                 obituary.content = clean_up_text(embedded_text)
                 obituary.ocr_text = join_data(obituary.content)
 
+            #---- KDO 2026-12-26 start AI mod ----
+            #---- KDO 2026-12-26 start disabled multiple deceased persons processing ----
+            #---- KDO 2026-12-26 as found extra persons is not reliable ----
             # One post per deceased person. The first person reuses the
             # Obituary built above (info from the filename keeps priority);
             # every extra person gets a fresh Obituary with its own id,
             # its own web image and a copy of the original document.
+
             persons = ai_result.get("overledenen") or [ai_result]
-            if len(persons) > 1:
-                print(
-                    f"   {len(persons)} overledenen gevonden -> aparte posts",
-                    flush=True,
-                )
+            # if len(persons) > 1:
+            #     print(
+            #         f"   {len(persons)} overledenen gevonden -> aparte posts",
+            #         flush=True,
+            #     )
 
             site_saturated = False
             first_person_posted = False
@@ -915,20 +900,23 @@ def process_uploads(web_session, db_session):
                 if person_index == 0:
                     current = obituary
                 else:
-                    current = Obituary(file_path=file_to_process)
-                    current.content = obituary.content
-                    current.ocr_text = obituary.ocr_text
-                    # Extra person: own copy of the watermarked web image
-                    current.wp_web_image_path = save_web_image(
-                        image_path=gs_config.APP_CONFIG["uploads_folder"],
-                        file_name=f"{current.obituary_id}.webp",
-                        web_image=web_image,
-                        text=watermark.name,
-                    )
-                    print(
-                        f"   Extra overledene: {persoon.get('gekozen_overledene')}",
-                        flush=True,
-                    )
+                    continue  # Skip extra persons for now, as the AI extractor is
+                    # not yet reliable enough to find extra persons.
+                # else:
+                #     current = Obituary(file_path=file_to_process)
+                #     current.content = obituary.content
+                #     current.ocr_text = obituary.ocr_text
+                #     # Extra person: own copy of the watermarked web image
+                #     current.wp_web_image_path = save_web_image(
+                #         image_path=gs_config.APP_CONFIG["uploads_folder"],
+                #         file_name=f"{current.obituary_id}.webp",
+                #         web_image=web_image,
+                #         text=watermark.name,
+                #     )
+                #     print(
+                #         f"   Extra overledene: {persoon.get('gekozen_overledene')}",
+                #         flush=True,
+                #     )
 
                 person_result = ai_result_for_person(ai_result, persoon)
                 apply_ai_result(current, person_result)
