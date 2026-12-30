@@ -883,7 +883,7 @@ def process_uploads(web_session, db_session):
             # Obituary built above (info from the filename keeps priority);
             # every extra person gets a fresh Obituary with its own id,
             # its own web image and a copy of the original document.
-            # persons = [ai_result] # Limiting to one person for now, as the AI extractor is not yet reliable enough to find extra persons.
+
             persons = ai_result.get("overledenen") or [ai_result]
             # if len(persons) > 1:
             #     print(
@@ -900,7 +900,7 @@ def process_uploads(web_session, db_session):
                 if person_index == 0:
                     current = obituary
                 else:
-                    continue  # Skip extra persons for now, as the AI extractor is 
+                    continue  # Skip extra persons for now, as the AI extractor is
                     # not yet reliable enough to find extra persons.
                 # else:
                 #     current = Obituary(file_path=file_to_process)
