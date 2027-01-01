@@ -182,13 +182,11 @@ def _is_partner_rol(rol):
 
 # Nederlandse tussenvoegsels die vóór de achternaam horen, bv. 'De' in
 # 'Anita De Smet' of 'van den' in 'Georgette van den Bossche'.
-# Nederlandse tussenvoegsels die vóór de achternaam horen, bv. 'De' in
-# 'Anita De Smet' of 'van den' in 'Georgette van den Bossche'.
 TUSSENVOEGSELS = {
-   "de", "den", "ter", "ten", "van", "der", "des", "dos", "du", "la",
+   "de", "den", "ter", "ten", "der", "des", "dos", "du", "la",
    "le", "el", "het", "vande", "vander", "vanden", "van", "ver", "op",
    "in", "onder", "boven", "te", "toe", "aan", "bij", "met", "sen",
-   "bin", "al", "da", "di", "e", "st", "ste", "ter", "thor",
+   "bin", "al", "da", "di", "e", "st", "ste", "thor",
 }
 
 
@@ -219,21 +217,35 @@ def _splits_volledige_naam(naam):
 
 def _backfill_partner_uit_kandidaten(document_resultaat):
     """
-    Vul partner1 van elke overledene aan met de echtgenoot/partner uit
-    de eigen kandidatenlijst als het model die partner vergat in te
-    vullen. De prompt vraagt de partner al, maar een lokaal model
+    Vul partners van elke overledene aan met de echtgenoot/partner uit
+    de eigen kandidatenlijst als het model alle partners vergat in te
+    vullen. 
+    De prompt vraagt de partner al, maar een lokaal model
     laat het veld soms leeg; dit is de hardmaking.
     """
     personen = document_resultaat.get("overledenen") or []
-    kandidaten = [
+    # logger.debug(
+    #     "Personenlijst:\n%s",
+    #     json.dumps(personen, indent=2, ensure_ascii=False)
+    # )
+    # logger.debug(
+    #     "Kanditatenlijst:\n%s",
+    #     json.dumps(document_resultaat.get("kandidaten"), indent=2, ensure_ascii=False)
+    # )
+    partners = [
         kandidaat
         for kandidaat in (document_resultaat.get("kandidaten") or [])
         if isinstance(kandidaat, dict)
         and kandidaat.get("naam")
         and _is_partner_rol(kandidaat.get("rol"))
     ]
-    if not personen or not kandidaten:
+    # logger.debug(
+    #     "Partnerslijst:\n%s",
+    #     json.dumps(partners, indent=2, ensure_ascii=False)
+    # )
+    if not personen or not partners:
         return
+
     if len(personen) > 1:
         # Met meerdere overledenen is niet zeker bij wie een partner
         # hoort; laten we het modelresultaat ongemoeid.
@@ -251,38 +263,41 @@ def _backfill_partner_uit_kandidaten(document_resultaat):
                 "partner3_last_name",
             )
         ):
-            # Het model vulde al een partner in: niets aan raken.
+            # Het model vulde al minstens één partner in: niets aan veranderen.
+            # Mogelijk ontbreken nog partners.
             continue
 
         sleutel = _persoon_sleutel(persoon)
-        for kandidaat in kandidaten:
-            kandidaat_sleutel = _naam_sleutel(kandidaat.get("naam"))
-            if not kandidaat_sleutel:
+        for index, partner in enumerate(partners[:3], start=1):  # max 3 partners
+            partner_sleutel = _naam_sleutel(partner.get("naam"))
+
+            if not partner_sleutel:
                 continue
+
             if (
                 sleutel
-                and kandidaat_sleutel == sleutel
+                and partner_sleutel == sleutel
             ):
                 # Een partner met dezelfde naam is onlogisch; sla over.
                 continue
 
             voornaam, achternaam = _splits_volledige_naam(
-                kandidaat.get("naam")
+                partner.get("naam")
             )
             if not voornaam or not achternaam:
                 continue
 
-            persoon["partner1_first_name"] = voornaam
-            persoon["partner1_last_name"] = achternaam
+            persoon[f"partner{index}_first_name"] = voornaam
+            persoon[f"partner{index}_last_name"] = achternaam
             logger.info(
-                "Partner1 van %s aangevuld met %s (rol '%s' uit de "
+                "Partner%d van %s aangevuld met %s (rol '%s' uit de "
                 "kandidatenlijst).",
+                index,
                 persoon.get("gekozen_overledene") or "(naam onbekend)",
-                kandidaat.get("naam"),
-                kandidaat.get("rol"),
+                partner.get("naam"),
+                partner.get("rol"),
             )
-            break
-
+        break # Stop na de eerste overledene
 
 def _render_en_ocr_pagina(pdf_pagina, pagina_nummer):
     """Render één pagina en OCR haar. Geeft (regels, base64-beeld) terug."""
@@ -340,12 +355,28 @@ def _analyseer_kern(ocr_regels, afbeeldingen_base64):
             "Er is geen betrouwbaar resultaat voor dit document."
         ) from fout
 
+    logger.debug(
+        "%s:\n%s", 
+        "Eerste AI resultaat", 
+        json.dumps(ai_resultaat, indent=2, ensure_ascii=False)
+    )
+
     document_resultaat = normaliseer_resultaat(ai_resultaat)
+    logger.debug(
+        "%s:\n%s", 
+        "Genormaliseerd resultaat", 
+        json.dumps(document_resultaat, indent=2, ensure_ascii=False)
+    )
 
     # Extra beveiliging: een persoon die het model zelf bij de
     # kandidaten als echtgenoot/familie (geen overledene) plaatste,
     # kan niet tegelijk in 'overledenen' thuishoren.
     _filter_valselijk_overledenen(document_resultaat)
+    logger.debug(
+        "%s:\n%s", 
+        "Filtered resultaat", 
+        json.dumps(document_resultaat, indent=2, ensure_ascii=False)
+    )
 
     personen = document_resultaat["overledenen"]
 
@@ -375,15 +406,24 @@ def _analyseer_kern(ocr_regels, afbeeldingen_base64):
             afbeelding_base64=afbeeldingen_base64,
             kandidaten=document_resultaat.get("kandidaten", []),
         )
-
+        logger.debug(
+            "%s:\n%s", 
+            "Herstel resultaat", 
+            json.dumps(persoon, indent=2, ensure_ascii=False)
+        )
         # Gokronde: toch een beste inschatting voor lege velden.
         # Dit moet na de normalisaties, want die functies verwijderen
         # onbekende sleutels zoals 'gegokt_velden' en 'controle_nodig'.
         gok_ontbrekende_gegevens(
-            persoon,
-            ocr_tekst,
-            afbeeldingen_base64,
-            document_resultaat.get("kandidaten", []),
+            resultaat=persoon,
+            ocr_tekst=ocr_tekst,
+            afbeelding_base64=afbeeldingen_base64,
+            kandidaten=document_resultaat.get("kandidaten", []),
+        )
+        logger.debug(
+            "%s:\n%s", 
+            "Gok resultaat", 
+            json.dumps(persoon, indent=2, ensure_ascii=False)
         )
 
         ontbrekend = controleer_ontbrekende_velden(persoon)
@@ -412,7 +452,11 @@ def _analyseer_kern(ocr_regels, afbeeldingen_base64):
 
     document_resultaat["rapidocr_tekst"] = ocr_tekst
     document_resultaat["rapidocr_regels"] = ocr_regels
-
+    logger.debug(
+        "%s:\n%s", 
+        "Finaal resultaat", 
+        json.dumps(document_resultaat, indent=2, ensure_ascii=False)
+    )
     logger.info("Analyse afgerond (%s overledene[n]).", len(personen))
 
     return document_resultaat

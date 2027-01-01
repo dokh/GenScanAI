@@ -84,7 +84,7 @@ def _attach_logger():
     )
     handler._gsw_ai_handler = True  # pylint: disable=protected-access
     handler.setFormatter(
-        logging.Formatter("%(asctime)s [%(levelname)s] %(name)s: %(message)s")
+        logging.Formatter("%(asctime)s [%(levelname)s] %(name)s::%(funcName)s: %(message)s")
     )
     ai_logger.addHandler(handler)
     ai_logger.setLevel(

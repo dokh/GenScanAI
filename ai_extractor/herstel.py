@@ -2,6 +2,7 @@
 
 import logging
 import re
+import json
 
 from .config import GOKVELDEN, HERSTELVELDEN, TUSSENVOEGSELS
 from .normalisatie import (
@@ -300,13 +301,20 @@ def herstel_ontbrekende_gegevens(
         persoon_naam,
         kandidaten,
     )
+    logger.debug(
+        "Tweede AI-analyse prompt:\n%s",
+        prompt
+    )
 
     try:
         herstel_antwoord = vraag_ollama(
             prompt=prompt,
             afbeelding_base64=afbeelding_base64,
         )
-
+        logger.debug(
+            "Tweede AI-analyse antwoord:\n%s",
+            json.dumps(herstel_antwoord, indent=2, ensure_ascii=False)
+        )
         herstel = normaliseer_persoon_resultaat(herstel_antwoord)
 
         for veld in HERSTELVELDEN:

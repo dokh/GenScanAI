@@ -6,6 +6,7 @@ from .config import HERSTELVELDEN, PARTNERVELDEN
 from .feestdagen import feestdagen_hint
 from .normalisatie import is_lege_waarde
 
+# Slightly modified original prompt
 BASISPROMPT = r"""
 Je bent een nauwkeurige onderzoeker van historische Belgische
 doodsprentjes en overlijdensberichten.
@@ -14,92 +15,38 @@ Onderzoek de volledige afbeelding en de meegeleverde OCR-tekst.
 Begrijp de betekenis en context van de tekst. Je bent NIET beperkt
 tot bepaalde woorden, vaste zinsconstructies of vooraf bepaalde
 formuleringen.
-De OCR-tekst is per pagina en waar mogelijk per kolom geordend.
-Lees iedere kolom van boven naar beneden en koppel namen, relaties,
-geboortegegevens en overlijdenszinnen aan de juiste persoon.
 
 DOEL
-Bepaal de identiteit van ALLE overledenen in het document en
-extraheer per overledene diens eigen gegevens. Een document kan
-over één persoon gaan, maar ook over meerdere overledenen
-(bijvoorbeeld een echtpaar of familieleden die samen vermeld
-worden, of een meerdelige pagina/tekst).
+Bepaal de identiteit van de overledene en extraheer diens gegevens.
 
 WERKWIJZE (volg deze stappen in volgorde)
 
 Stap 1. Zoek ALLE personen die in de tekst genoemd worden en
-        geef elk een rol: overledene, echtgenoot, ouder, kind,
-        familie, drukker of andere.
-Stap 2. Neem in "overledenen" ENKEL personen op die het document
-        letterlijk als overleden vermeldt: "overleed", "stierf",
-        "is ingeslapen", "werd uitgenodigd bij Hem", "wijlen",
-        "overleden te", of een gebed voor hun ziel onder een kop
-        zoals "Gedenk in uw gebeden de zielen van". Voor elke
-        persoon noteer je het letterlijke tekstfragment dat
-        AANTOONT DAT DEZE PERSOON ZELF overleden is in
-        "bewijs_overlijden". Koppel elke overlijdenszin en datum
-        aan de persoon die er grammaticaal en inhoudelijk bij hoort;
-        overlijdensbewijs voor één persoon geldt nooit automatisch
-        voor een partner, familielid of andere genoemde persoon.
-        De melding dat het document over een overledene gaat, een
-        naam naast een overlijdensdatum, of de vermelding van een
-        relatie is op zichzelf geen bewijs dat die genoemde persoon
-        zelf de overledene is. Een partner die als echtgenoot,
-        echtgenote, weduwe/weduwnaar, partner of levensgezel wordt
-        genoemd, is dus NIET automatisch een overledene. Neem die
-        partner alleen apart op in "overledenen" als de bron
-        ondubbelzinnig vermeldt dat ook die partner zelf overleden
-        is. Is niet duidelijk wie overleed, voeg de persoon dan NIET
-        toe aan "overledenen": vermeld de persoon bij "kandidaten"
-        en beschrijf de twijfel bij "onzekerheden". Zet de centrale
-        persoon vooraan.
-Stap 3. Bepaal pas daarna per overledene de voornaam, achternaam
-        en de eigen geboorte- en overlijdensgegevens. Waar de
-        tekst bij een persoon hoort, bepaal je aan de context
-        (volgorde, aanhef, datums, plaatsen).
+        geef elk een rol: overledene, partner, ouder, kind,
+        familie, of andere.
+Stap 2. Kies de persoon over wie het doodsprentje gaat: de
+        persoon voor wie gebeden wordt, die "overleed", "stierf",
+        "verscheen voor God", "is ingeslapen" of iets dergelijks.
+Stap 3. Bepaal pas daarna de voornaam en achternaam van die
+        persoon, en vervolgens de overige gegevens.
 
 BELANGRIJKE REGELS
 
 1. Bepaal eerst wie daadwerkelijk de overledene is.
-2. Onderscheid de overledene van echtgenoten, ouders, kinderen,
-   andere familieleden, drukkers en begrafenisondernemers.
-2a. Controleer voor ELKE persoon afzonderlijk wie het onderwerp
-    van de overlijdenszin is. Neem nooit een echtgenoot/partner
-    als overledene over omdat diens naam vlak bij die van de
-    overledene staat, omdat er meerdere personen op de pagina
-    staan, of omdat de documentbrede sleutel "overleden" true is.
-    Als het bewijs niet duidelijk aan die persoon is gekoppeld,
-    laat die persoon uit "overledenen" en leg de twijfel uit.
-2b. Namen na "weduwe van", "weduwnaar van", "echtgenoot van",
-    "echtgenote van" of een vergelijkbare relatievermelding zijn
-    partnergegevens. Zo'n vermelding alleen maakt de partner niet
-    tot overledene. Neem de partner alleen ook als overledene op
-    wanneer er afzonderlijk, ondubbelzinnig bewijs is dat die
-    partner zelf overleden is.
+2. Onderscheid de overledene van echtgenoten, partners, 
+   ouders, kinderen, familieleden, anderen.
 3. Een naam in hoofdletters kan de naam van de overledene zijn.
    Gebruik de titel, grammaticale context en de rest van de tekst
    om dit te beoordelen.
 4. Bepaal geboorte- en overlijdensdatum op basis van hun betekenis
    in de volledige context.
-4a. Koppel iedere geboorte- of overlijdensdatum aan de persoon
-    over wie die zin gaat. Een datum na "echtgenoot van Y" of
-    "echtgenote van Y" kan bij Y horen; ken die datum niet
-    automatisch toe aan de overledene X.
 5. Herken ook historische, religieuze, indirecte of ongebruikelijke
    formuleringen voor een overlijden.
 6. Verwar een begrafenisdatum, gebedsdienst of herdenkingsdatum
    niet met de overlijdensdatum.
 7. Verwar de geboorteplaats niet met de woonplaats, kerk,
-   begraafplaats, ziekenhuis of plaats van de begrafenis.
-7a. "Zag het levenslicht te X" of "geboren te X" gaat over de
-   GEBOORTE: X is de geboorteplaats en de datum ervoor is de
-   geboortedatum. "Overleed te X", "stierf te X" of "werd door
-   de Heer uitgenodigd in het ziekenhuis te X" gaat over het
-   OVERLIJDEN: X is de overlijdensplaats. Ruil deze nooit om.
-7b. Staat de overlijdensplaats er niet bij, gebruik dan null.
-   Neem nooit de geboorte-, woon- of begrafenisplaats over als
-   overlijdensplaats (en omgekeerd). Is een plaats alleen bekend
-   via een ziekenhuis of kliniek, gebruik dan de stad ervan.
+   begraafplaats, ziekenhuis, woonzorgcentrum, WZC, home
+   of plaats van de begrafenis.
 8. Een OCR-regel kan midden in een woord of zin afgebroken zijn.
    Lees de omliggende regels samen.
 9. De OCR-tekst kan fouten bevatten. Vergelijk met de afbeelding
@@ -111,8 +58,12 @@ BELANGRIJKE REGELS
 12. Gebruik datums in YYYY-MM-DD-formaat.
 13. Behoud de volledige achternaam, inclusief tussenvoegsels
     zoals "Van", "Van de", "Van den" en "De".
-14. Geef uitsluitend één geldig JSON-object terug.
-15. Voeg geen Markdown, uitleg buiten de JSON of codeblokken toe.
+14. Behoud de originele spelling van voornamen, inclusief accenten en
+    koppeltekens. 
+15. Als er meerdere voornamen zijn, scheid ze enkel met één spatie of
+    koppelteken, niet met een komma.
+16. Geef uitsluitend één geldig JSON-object terug.
+17. Voeg geen Markdown, uitleg buiten de JSON of codeblokken toe.
 
 VEREISTE JSON-STRUCTUUR (houd deze volgorde exact aan)
 
@@ -120,129 +71,70 @@ VEREISTE JSON-STRUCTUUR (houd deze volgorde exact aan)
   "kandidaten": [
     {
       "naam": "volledige naam zoals gedrukt",
-      "rol": "overledene | echtgenoot | ouder | kind | familie | drukker | andere",
+      "rol": "overledene | partner | ouder | kind | familie | andere",
       "reden": "korte reden voor deze rol"
     }
   ],
-  "documenttype": null,
-  "overledenen": [
-    {
-      "gekozen_overledene": null,
-      "voornaam": null,
-      "achternaam": null,
-      "geslacht": null,
-      "geboortedatum": null,
-      "overlijdensdatum": null,
-      "geboorteplaats": null,
-      "overlijdensplaats": null,
-      "bewijs_overlijden": null,
-      "onzekerheden": [],
-      "partner1_first_name": null,
-      "partner1_last_name": null,
-      "partner2_first_name": null,
-      "partner2_last_name": null,
-      "partner3_first_name": null,
-      "partner3_last_name": null
-    }
-  ],
+  "gekozen_overledene": null,
+  "voornaam": null,
+  "achternaam": null,
+  "geboortedatum": null,
+  "overlijdensdatum": null,
+  "geboorteplaats": null,
+  "overlijdensplaats": null,
   "overleden": null,
+  "bewijs_overlijden": null,
   "onzekerheden": []
 }
 
 Veldbetekenissen:
 - kandidaten: alle genoemde personen met hun rol (stap 1).
-- documenttype: het soort document, één van: "rouwbrief",
-  "bidprentje", "overlijdensbericht" of "krantenbericht".
-  Herkenning: "rouwbrief" is een kaart of brief die de familie
-  zelf aanstuurt om te rouwen of uitnodigt voor de dienst
-  (vaak "De familie ... nodigt u uit"). "bidprentje" is een klein
-  devoot prentje met een gebed, oftenie een religieuze afbeelding
-  en de naam van de overledene ("Bid God voor de ziel van").
-  "overlijdensbericht" is een gedrukt bericht dat het overlijden
-  meedeelt, buiten een krant. "krantenbericht" is een bericht dat
-  uit een krant of tijdschrift komt (krantkop, krantnaam, datum
-  van Verschijning, meerder berichten op één pagina, rubrieken).
-  Grijze zones: een uitnodiging voor een dienst is een rouwbrief;
-  een herdruk van een krantenpagina is een krantenbericht. Is het
-  type niet vast te stellen, gebruik dan "rouwbrief" en zet de
-  twijfel in "onzekerheden" van documentniveau.
-- overledenen: één object per echt overleden persoon (stap 2),
-  centrale persoon vooraan. Gaat het document over één persoon,
-  dan bevat deze lijst precies één object.
-- gekozen_overledene: de volledige naam van DEZE overledene
-  zoals die gedrukt staat.
-- voornaam: voornaam of voornamen van deze overledene, afgeleid
-  uit gekozen_overledene. Aanspreektitels zoals "Heer",
-  "Mevrouw", "Mevr.", "Dhr.", "Jongeheer", "Jonkvrouw",
-  "Juffrouw", "Weduwe", "Weduwnaar" en "Wijlen" zijn GEEN namen
-  en mogen NOOIT in voornaam of achternaam staan: "MEVROUW
-  Angèle Maria D'HAEMER" geeft voornaam "Angèle Maria", niet
-  "Mevrouw".
+- gekozen_overledene: de volledige naam van de overledene zoals
+  die gedrukt staat (stap 2).
+- voornaam: alle voornamen van de overledene, afgeleid
+  uit gekozen_overledene. Meerdere voornamen zijn mogelijk, 
+  gescheiden door een spatie, koppelteken, komma 
+  of combinatie daarvan.
 - achternaam: achternaam van de overledene, afgeleid uit
   gekozen_overledene.
-- geslacht: geslacht van DEZE overledene: "M" (man, heer, zoon,
-  weduwnaar, hij), "V" (vrouw, mevrouw, dochter, weduwe, zij) of
-  "X" (niet eenduidig te bepalen). Gebruik de aanspreekvorm,
-  titel, lidwoorden en relatiewoorden in de tekst als aanwijzing;
-  verzin niets op basis van alleen de voornaam.
 - Bij "Bid God voor de ziel van" volgt vaak de naam van de
   overledene.
-- Een naam na "weduwe van", "weduwnaar van" of "echtgenote van"
-  behoort aan de partner, niet automatisch aan de persoon over
-  wie het doodsprentje gaat.
+- Let op: Een naam na "weduwe van", "weduwnaar van", "partner van", 
+  "echtgenoot van" of "echtgenote van" behoort aan de partner, 
+  niet automatisch aan de persoon over wie het doodsprentje gaat.
+  Dit is een veelvoorkomende bron van verwarring en moet met extra zorg 
+  worden behandeld in de extractielogica. Controleer altijd zorgvuldig 
+  of de genoemde naam daadwerkelijk de overledene betreft of een partner, 
+  om fouten in de toewijzing van namen te voorkomen.
 - Als de eigen volledige naam van de overledene vermeld staat,
   gebruik die naam en niet de achternaam van de partner.
 - Behoud alle onderdelen van de eigen achternaam, inclusief
   tussenvoegsels zoals Van, Van de, Van den.
 - Voorbeeld (ENKEL ter illustratie, NIET overnemen): bij
-  "MEVROUW MARIA VAN DEN BERGE, weduwe van de Heer Jozef PEETERS"
-  is de overledene Maria Van den Berge (voornaam "Maria",
+  "MEVROUW MARIA-LOUISA VAN DEN BERGE, weduwe van de Heer Jozef PEETERS"
+  is de overledene Maria-Louisa Van den Berge (voornaam "Maria-Louisa",
   achternaam "Van den Berge") en Jozef Peeters is de echtgenoot.
-- geboortedatum: geboortedatum van DEZE overledene in YYYY-MM-DD.
-- overlijdensdatum: datum waarop DEZE overledene overleed.
-- geboorteplaats: plaats waar DEZE overledene geboren werd.
-- overlijdensplaats: plaats waar DEZE overledene overleed.
-- Bij meerdere overledenen: hou de gegevens van elke persoon
-  strikt gescheiden. Mix nooit de datum of plaats van de ene
-  overledene met die van de andere. Vermeld bij elke onzekere
-  toewijzing wat er in "onzekerheden" van die persoon staat.
+- geboortedatum: geboortedatum in YYYY-MM-DD.
+- overlijdensdatum: datum waarop de persoon overleed.
+- geboorteplaats: plaats waar de persoon geboren werd.
+- overlijdensplaats: plaats waar de persoon overleed.
 - overleden: true wanneer uit de bron blijkt dat het document
-  over een of meer overleden personen gaat; anders null als dit
-  onzeker is.
-- bewijs_overlijden: kort letterlijk tekstfragment dat voor
-  DEZE persoon aantoont dat hij of zij overleden is. Verplicht
-  voor elke persoon in "overledenen": zonder aanwijsbaar
-  letterlijk bewijs hoort de persoon niet in deze lijst maar in
-  "kandidaten".
-- onzekerheden (in een persoon): concrete twijfels of
-  ontbrekende gegevens van die persoon.
-- onzekerheden (bovenniveau): documentbrede twijfels, bv. of er
-  al dan niet een tweede overledene staat.
-- partner1_first_name/partner1_last_name tot en met
-  partner3_first_name/partner3_last_name: maximaal drie
-  verschillende echtgenoten/partners van DEZE overledene, met
-  voor- en achternaam in de juiste velden. Gebruik alleen partners
-  die in de bron aan deze persoon gekoppeld zijn. Vul een
-  beredeneerde partnerinschatting alleen in als de aanwijzingen
-  samen minstens ongeveer 70% zekerheid geven; laat het veld anders
-  null. Verzin geen namen. Laat onbekende delen null. Neem geen
-  ouder, kind of andere
-  verwant als partner op. Een partner kan ook een afzonderlijk
-  genoemde overledene zijn, maar alleen als die persoon zelf
-  afzonderlijk aan de overlijdenscriteria voldoet. Partnergegevens
-  zijn onafhankelijk van de lijst "overledenen": vul een genoemde
-  echtgenoot/partner dus ook in als die nog leeft. Bij "X echtgenoot
-  van Y" of "X weduwe van Y" is Y een partner van X; verwar Y niet
-  met X en kopieer geen overlijdensdatum tussen hen.
+  over een overleden persoon gaat; anders null als dit onzeker is.
+- bewijs_overlijden: kort letterlijk tekstfragment dat de
+  identificatie als overlijdensbericht ondersteunt.
+- onzekerheden: lijst met concrete twijfels of ontbrekende
+  gegevens.
 
 De afbeelding en OCR-tekst kunnen aanvullende of tegenstrijdige
 informatie bevatten. Geef voorrang aan duidelijk leesbare
 broninformatie en vermeld onopgeloste tegenstrijdigheden.
 """
 
-
 def maak_eerste_prompt(ocr_tekst):
-    """Maak de eerste volledige analyseprompt."""
+    """
+    Maak de eerste volledige analyseprompt.
+    Enkel de OCR-tekst van de volledige pagina wordt meegestuurd.
+    """
     return (
         BASISPROMPT
         + "\n\nOCR-TEKST VAN DE VOLLEDIGE PAGINA:\n"

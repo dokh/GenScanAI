@@ -2288,6 +2288,9 @@ def create_new_file_name(db_session, obituary_post, new_file_name):
     replacements["fo"] = (
         obituary_post.folder_name if len(obituary_post.folder_name) > 0 else None
     )
+    replacements["of"] = (
+        obituary_post.file_base_name if len(obituary_post.file_base_name) > 0 else None
+    )
     replacements["dv"] = (
         obituary_post.division_slug[1:].title()
         if len(obituary_post.division_slug) > 0

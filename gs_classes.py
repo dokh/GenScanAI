@@ -188,7 +188,7 @@ class ObituaryPost:
     file_path: str = ""
     folder_name: str = field(init=False)
     file_name: str = field(init=False)
-    file_base_name: str = ""
+    file_base_name: str = field(init=False)
     new_file_name: str = ""
     review: bool = field(init=False)
 
@@ -258,6 +258,7 @@ class ObituaryPost:
         # File attributes
         self.folder_name = self.wp_post_data["acf"]["originele_folder"]
         self.file_name = self.wp_post_data["acf"]["originele_bestandsnaam"]
+        self.file_base_name = os.path.splitext(self.file_name)[0]
         self.review = self.wp_post_data["acf"]["nazicht"]
 
         # Document attributes
