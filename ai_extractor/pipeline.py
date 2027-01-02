@@ -355,28 +355,28 @@ def _analyseer_kern(ocr_regels, afbeeldingen_base64):
             "Er is geen betrouwbaar resultaat voor dit document."
         ) from fout
 
-    logger.debug(
-        "%s:\n%s", 
-        "Eerste AI resultaat", 
-        json.dumps(ai_resultaat, indent=2, ensure_ascii=False)
-    )
+    # logger.debug(
+    #     "%s:\n%s", 
+    #     "Eerste AI resultaat", 
+    #     json.dumps(ai_resultaat, indent=2, ensure_ascii=False)
+    # )
 
     document_resultaat = normaliseer_resultaat(ai_resultaat)
-    logger.debug(
-        "%s:\n%s", 
-        "Genormaliseerd resultaat", 
-        json.dumps(document_resultaat, indent=2, ensure_ascii=False)
-    )
+    # logger.debug(
+    #     "%s:\n%s", 
+    #     "Genormaliseerd resultaat", 
+    #     json.dumps(document_resultaat, indent=2, ensure_ascii=False)
+    # )
 
     # Extra beveiliging: een persoon die het model zelf bij de
     # kandidaten als echtgenoot/familie (geen overledene) plaatste,
     # kan niet tegelijk in 'overledenen' thuishoren.
     _filter_valselijk_overledenen(document_resultaat)
-    logger.debug(
-        "%s:\n%s", 
-        "Filtered resultaat", 
-        json.dumps(document_resultaat, indent=2, ensure_ascii=False)
-    )
+    # logger.debug(
+    #     "%s:\n%s", 
+    #     "Filtered resultaat", 
+    #     json.dumps(document_resultaat, indent=2, ensure_ascii=False)
+    # )
 
     personen = document_resultaat["overledenen"]
 
@@ -406,11 +406,11 @@ def _analyseer_kern(ocr_regels, afbeeldingen_base64):
             afbeelding_base64=afbeeldingen_base64,
             kandidaten=document_resultaat.get("kandidaten", []),
         )
-        logger.debug(
-            "%s:\n%s", 
-            "Herstel resultaat", 
-            json.dumps(persoon, indent=2, ensure_ascii=False)
-        )
+        # logger.debug(
+        #     "%s:\n%s", 
+        #     "Herstel resultaat", 
+        #     json.dumps(persoon, indent=2, ensure_ascii=False)
+        # )
         # Gokronde: toch een beste inschatting voor lege velden.
         # Dit moet na de normalisaties, want die functies verwijderen
         # onbekende sleutels zoals 'gegokt_velden' en 'controle_nodig'.
@@ -420,11 +420,11 @@ def _analyseer_kern(ocr_regels, afbeeldingen_base64):
             afbeelding_base64=afbeeldingen_base64,
             kandidaten=document_resultaat.get("kandidaten", []),
         )
-        logger.debug(
-            "%s:\n%s", 
-            "Gok resultaat", 
-            json.dumps(persoon, indent=2, ensure_ascii=False)
-        )
+        # logger.debug(
+        #     "%s:\n%s", 
+        #     "Gok resultaat", 
+        #     json.dumps(persoon, indent=2, ensure_ascii=False)
+        # )
 
         ontbrekend = controleer_ontbrekende_velden(persoon)
 
@@ -452,11 +452,11 @@ def _analyseer_kern(ocr_regels, afbeeldingen_base64):
 
     document_resultaat["rapidocr_tekst"] = ocr_tekst
     document_resultaat["rapidocr_regels"] = ocr_regels
-    logger.debug(
-        "%s:\n%s", 
-        "Finaal resultaat", 
-        json.dumps(document_resultaat, indent=2, ensure_ascii=False)
-    )
+    # logger.debug(
+    #     "%s:\n%s", 
+    #     "Finaal resultaat", 
+    #     json.dumps(document_resultaat, indent=2, ensure_ascii=False)
+    # )
     logger.info("Analyse afgerond (%s overledene[n]).", len(personen))
 
     return document_resultaat
